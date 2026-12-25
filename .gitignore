@@ -1,0 +1,12 @@
+target/
+output/
+tmp/
+tomcat.*/
+.freebuff/
+.env*
+*.pem
+*.key
+*.log
+.idea/
+.vscode/
+*.iml
