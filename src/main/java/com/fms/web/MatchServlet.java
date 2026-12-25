@@ -71,17 +71,27 @@ public class MatchServlet extends HttpServlet {
                 matchService.recordResult(Integer.parseInt(request.getParameter("matchId")),
                         Integer.parseInt(request.getParameter("homeGoals")), Integer.parseInt(request.getParameter("awayGoals")));
             } else if ("cancel".equals(action)) {
-                matchService.cancelMatch(Integer.parseInt(request.getParameter("matchId")));
+                if (!matchService.cancelMatch(Integer.parseInt(request.getParameter("matchId")))) {
+                    throw new IllegalArgumentException("Only scheduled matches without results can be cancelled.");
+                }
             } else if ("performance".equals(action)) {
                 matchService.recordPerformance(Integer.parseInt(request.getParameter("matchId")),
                         Integer.parseInt(request.getParameter("playerId")), Integer.parseInt(request.getParameter("goals")),
                         Integer.parseInt(request.getParameter("assists")), Integer.parseInt(request.getParameter("yellowCards")),
                         Integer.parseInt(request.getParameter("redCards")));
-            } else {
+            } else if ("schedule".equals(action)) {
+                String date = request.getParameter("matchDate");
+                if (date == null || date.isBlank()) throw new IllegalArgumentException("Enter a match date.");
                 matchService.schedule(Integer.parseInt(request.getParameter("homeTeamId")),
-                        Integer.parseInt(request.getParameter("awayTeamId")), LocalDate.parse(request.getParameter("matchDate")));
+                        Integer.parseInt(request.getParameter("awayTeamId")), LocalDate.parse(date));
+            } else {
+                throw new IllegalArgumentException("Unknown form action.");
             }
             response.sendRedirect("/matches");
+        } catch (NumberFormatException exception) {
+            WebHtml.page(response, "Match", "<section class='error'>Enter a whole number in each required numeric field. <a href='/matches'>Back</a></section>");
+        } catch (java.time.format.DateTimeParseException exception) {
+            WebHtml.page(response, "Matches", "<section class='error'>Enter a valid match date. <a href='/matches'>Back</a></section>");
         } catch (SQLException | IllegalArgumentException exception) {
             WebHtml.page(response, "Matches", "<section class='error'>Error: " + WebHtml.escape(exception.getMessage()) + "<br><a href='/matches'>Back</a></section>");
         }

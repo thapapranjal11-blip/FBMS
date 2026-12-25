@@ -77,21 +77,33 @@ public class PlayerServlet extends HttpServlet {
             String action = request.getParameter("action");
             int playerId = request.getParameter("playerId") == null ? 0 : Integer.parseInt(request.getParameter("playerId"));
             if ("update".equals(action)) {
-                playerService.updatePlayer(playerId, request.getParameter("name"), Integer.parseInt(request.getParameter("age")),
+                if (!playerService.updatePlayer(playerId, request.getParameter("name"), Integer.parseInt(request.getParameter("age")),
                         request.getParameter("position"), Integer.parseInt(request.getParameter("jerseyNo")),
-                        Integer.parseInt(request.getParameter("teamId")));
+                        Integer.parseInt(request.getParameter("teamId")))) {
+                    throw new IllegalArgumentException("Player not found.");
+                }
             } else if ("delete".equals(action)) {
-                playerService.deletePlayer(playerId);
+                if (!playerService.deletePlayer(playerId)) {
+                    throw new IllegalArgumentException("Player not found.");
+                }
             } else if ("ban".equals(action)) {
-                playerService.banPlayer(playerId, Integer.parseInt(request.getParameter("days")));
+                if (!playerService.banPlayer(playerId, Integer.parseInt(request.getParameter("days")))) {
+                    throw new IllegalArgumentException("Player not found.");
+                }
             } else if ("unban".equals(action)) {
-                playerService.unbanPlayer(playerId);
-            } else {
+                if (!playerService.unbanPlayer(playerId)) {
+                    throw new IllegalArgumentException("Player not found.");
+                }
+            } else if ("add".equals(action)) {
                 playerService.addPlayer(request.getParameter("name"), Integer.parseInt(request.getParameter("age")),
                         request.getParameter("position"), Integer.parseInt(request.getParameter("jerseyNo")),
                         Integer.parseInt(request.getParameter("teamId")));
+            } else {
+                throw new IllegalArgumentException("Unknown form action.");
             }
             response.sendRedirect("/players");
+        } catch (NumberFormatException exception) {
+            WebHtml.page(response, "Player", "<section class='error'>Enter a whole number in each required numeric field. <a href='/players'>Back</a></section>");
         } catch (SQLException | IllegalArgumentException | IllegalStateException exception) {
             WebHtml.page(response, "Players", "<section class='error'>Error: " + WebHtml.escape(exception.getMessage()) + "<br><a href='/players'>Back</a></section>");
         }

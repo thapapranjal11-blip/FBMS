@@ -96,11 +96,17 @@ public class TeamServlet extends HttpServlet {
                             request.getParameter("position" + i), Integer.parseInt(request.getParameter("jerseyNo" + i)), teamId);
                 }
             } else if ("deleteTeam".equals(action)) {
-                teamService.deleteTeam(Integer.parseInt(request.getParameter("teamId")));
-            } else {
+                if (!teamService.deleteTeam(Integer.parseInt(request.getParameter("teamId")))) {
+                    throw new IllegalArgumentException("Team not found or still linked to players or matches.");
+                }
+            } else if ("createTeam".equals(action)) {
                 teamService.addTeam(request.getParameter("teamName"), request.getParameter("city"));
+            } else {
+                throw new IllegalArgumentException("Unknown form action.");
             }
             response.sendRedirect("/teams");
+        } catch (NumberFormatException exception) {
+            WebHtml.page(response, "Team", "<section class='error'>Enter a whole number in each required numeric field. <a href='/teams'>Back</a></section>");
         } catch (SQLException | IllegalArgumentException | IllegalStateException exception) {
             WebHtml.page(response, "Teams", "<section class='error'>Error: " + WebHtml.escape(exception.getMessage()) + "<br><a href='/teams'>Back</a></section>");
         }
